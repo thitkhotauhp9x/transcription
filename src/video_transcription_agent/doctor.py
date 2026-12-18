@@ -13,6 +13,7 @@ MODULES = {
     "torch": "torch",
     "torchaudio": "torchaudio",
     "silero-vad": "silero_vad",
+    "onnxruntime": "onnxruntime",
     "faster-whisper": "faster_whisper",
     "transformers": "transformers",
 }
@@ -51,7 +52,7 @@ def environment_report() -> dict[str, Any]:
         "torchaudio": audio_version,
     }
     required = ("ffmpeg", "ffprobe", "soundfile", "numpy", "torch",
-                "silero-vad", "faster-whisper", "transformers")
+                "silero-vad", "onnxruntime", "faster-whisper", "transformers")
     return {"ready_for_full_pipeline": all(
         checks.get(name, {}).get("available", False) for name in required
     ), "checks": checks}

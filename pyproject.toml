@@ -26,6 +26,7 @@ optional = true
 
 [tool.poetry.group.vad.dependencies]
 silero-vad = "^6.2.1"
+onnxruntime = "^1.16.1"
 torch = "^2.8.0"
 
 [tool.poetry.group.alignment]

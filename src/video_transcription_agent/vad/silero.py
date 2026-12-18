@@ -20,7 +20,7 @@ def detect_speech(
     min_silence_duration_ms: int = 350,
     speech_pad_ms: int = 120,
 ) -> list[SpeechSegment]:
-    """Detect speech using Silero VAD; requires optional ``silero-vad`` extra."""
+    """Detect speech using Silero VAD ONNX backend."""
     try:
         import torch
         import soundfile as sf
@@ -28,7 +28,7 @@ def detect_speech(
     except ImportError as exc:
         raise VADError(
             "Thiếu dependency VAD. Cài bằng: poetry install --with vad "
-            "(hoặc pip install silero-vad torch)."
+            "(hoặc pip install silero-vad onnxruntime torch)."
         ) from exc
 
     path = audio_path.expanduser().resolve()
@@ -40,9 +40,10 @@ def detect_speech(
     if sample_rate not in (8000, 16000):
         raise VADError(f"Silero VAD yêu cầu 8 hoặc 16 kHz, nhận {sample_rate} Hz.")
     try:
-        model = load_silero_vad(onnx=False)
+        # PyTorch 2.16 removed torch.jit.load; ONNX avoids the TorchScript loader.
+        model = load_silero_vad(onnx=True)
     except Exception as exc:
-        raise VADError(f"Không tải/khởi tạo được Silero VAD model: {exc}") from exc
+        raise VADError(f"Không tải/khởi tạo được Silero VAD ONNX model: {exc}") from exc
     try:
         raw: list[dict[str, Any]] = get_speech_timestamps(
             waveform.squeeze(0), model, sampling_rate=sample_rate,
@@ -86,5 +87,7 @@ def write_speech_chunks(
         if chunk_path.exists():
             raise VADError(f"Chunk đã tồn tại, từ chối ghi đè: {chunk_path}")
         sf.write(str(chunk_path), mono[start_sample:end_sample], sample_rate, subtype="PCM_16")
-        written.append(SpeechSegment(segment.start, segment.end, str(chunk_path), segment.speech_probability))
+        written.append(
+            SpeechSegment(segment.start, segment.end, str(chunk_path), segment.speech_probability)
+        )
     return written

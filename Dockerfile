@@ -15,11 +15,15 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY scripts ./scripts
 COPY requirements.txt ./requirements.txt
 
 RUN python -m pip install --upgrade pip \
     && python -m pip install -r requirements.txt \
     && python -m pip install --no-deps .
+
+# Fail the image build if the selected Silero backend cannot initialize or infer.
+RUN python scripts/smoke_vad.py
 
 ENTRYPOINT ["vta"]
 CMD ["--help"]
