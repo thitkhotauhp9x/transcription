@@ -45,6 +45,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install numpy soundfile pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install silero-vad onnxruntime
           python -m pip install --no-deps -e .
 
       - name: Verify Python source compiles
