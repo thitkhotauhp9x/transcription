@@ -1,0 +1,51 @@
+[tool.poetry]
+name = "video-transcription-agent"
+version = "0.2.0"
+description = "Local-first Vietnamese video transcription CLI with VAD, ASR, CTC alignment, and exports."
+authors = ["AI Video Transcription Agent"]
+readme = "README.md"
+packages = [{ include = "video_transcription_agent", from = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.15"
+soundfile = "^0.13.1"
+numpy = "^2.2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.5"
+ruff = "^0.14.0"
+
+[tool.poetry.group.asr]
+optional = true
+
+[tool.poetry.group.asr.dependencies]
+faster-whisper = "^1.2.1"
+
+[tool.poetry.group.vad]
+optional = true
+
+[tool.poetry.group.vad.dependencies]
+silero-vad = "^6.2.1"
+torch = "^2.8.0"
+
+[tool.poetry.group.alignment]
+optional = true
+
+[tool.poetry.group.alignment.dependencies]
+transformers = "^5.27.0"
+torch = "^2.8.0"
+
+[tool.poetry.scripts]
+vta = "video_transcription_agent.cli:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

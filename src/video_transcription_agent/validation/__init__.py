@@ -1,0 +1,1 @@
+"""Transcript validation and normalization."""
