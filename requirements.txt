@@ -1,0 +1,6 @@
+numpy>=2.2.0
+soundfile>=0.13.1
+faster-whisper>=1.2.1
+silero-vad>=6.2.1
+torch>=2.8.0
+transformers>=5.27.0
