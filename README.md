@@ -34,7 +34,105 @@ pip install -r requirements.txt
 pip install -r requirements-dev.txt
 ```
 
-## CLI
+## Run with Docker (recommended)
+
+You do not need Python, Poetry, FFmpeg, or the model packages installed on the host. Docker runs the CLI in a container. The published image supports `linux/amd64` and `linux/arm64` (including Apple Silicon Macs).
+
+### 1. Install Docker
+
+Install and start Docker Desktop, then verify:
+
+```bash
+docker version
+```
+
+### 2. Add this function to `~/.zshrc`
+
+Copy the complete function below into your `~/.zshrc`. It pulls the latest image before each run, mounts the current directory so the input and output files are accessible, and keeps downloaded model weights in a persistent host cache.
+
+```zsh
+vta-docker() {
+  emulate -L zsh
+
+  local image="${VTA_DOCKER_IMAGE:-ghcr.io/thitkhotauhp9x/transcription:latest}"
+  local input="${1:-}"
+  local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/vta-models"
+
+  if ! command -v docker >/dev/null 2>&1; then
+    print -u2 "Error: Docker is not installed or not available in PATH."
+    return 127
+  fi
+
+  if [[ -z "$input" || ! -f "$input" ]]; then
+    print -u2 "Usage: vta-docker <video-or-audio-file> [vta options]"
+    return 2
+  fi
+
+  if ! docker info >/dev/null 2>&1; then
+    print -u2 "Error: Docker daemon is not running."
+    return 1
+  fi
+
+  mkdir -p "$cache_dir" || return 1
+
+  print "Pulling image: $image"
+  docker pull "$image" || return $?
+
+  docker run --rm --init \
+    --user "$(id -u):$(id -g)" \
+    --volume "$PWD:/workspace" \
+    --volume "$cache_dir:/models" \
+    --workdir /workspace \
+    --env HOME=/tmp \
+    --env HF_HOME=/models/huggingface \
+    --env TORCH_HOME=/models/torch \
+    --env XDG_CACHE_HOME=/models/cache \
+    "$image" \
+    transcribe "$input" \
+    --output-dir /workspace/transcription-output \
+    "$@"
+}
+```
+
+Reload the shell configuration:
+
+```zsh
+source ~/.zshrc
+```
+
+### 3. Transcribe a file
+
+From the directory containing your media file:
+
+```zsh
+vta-docker lecture.mp4
+```
+
+Pass additional CLI options after the input:
+
+```zsh
+vta-docker lecture.mp4 --model small --language vi --no-align
+vta-docker lecture.mp4 --model medium --device cpu --compute-type int8
+```
+
+Results are written to `./transcription-output/`. The original media file is mounted read/write but the application reads it; it does not modify the source. Model downloads persist in `~/.cache/vta-models` and are reused by later runs. The first run may take longer because the model weights need to be downloaded.
+
+To use another image, set `VTA_DOCKER_IMAGE` before calling the function:
+
+```zsh
+export VTA_DOCKER_IMAGE=ghcr.io/thitkhotauhp9x/transcription:v0.2.0
+```
+
+**Registry note:** GitHub Actions publishes `latest` when changes reach the repository's default branch, and publishes version tags such as `v0.2.0`. The GHCR package must be set to **Public** for unauthenticated `docker pull`. If it remains private, authenticate once with `docker login ghcr.io` using a GitHub token that has `read:packages`.
+
+### Build the image locally (optional)
+
+```bash
+docker build -t vta:local .
+docker run --rm vta:local --help
+```
+
+## CLI (without Docker)
 
 ```bash
 vta --help
