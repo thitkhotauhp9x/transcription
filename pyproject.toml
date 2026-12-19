@@ -20,6 +20,7 @@ optional = true
 
 [tool.poetry.group.asr.dependencies]
 faster-whisper = "^1.2.1"
+av = ">=11,<19"
 
 [tool.poetry.group.vad]
 optional = true
