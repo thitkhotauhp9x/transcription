@@ -69,3 +69,45 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Build a locally loadable image so the actual container can be exercised.
+      # The multi-architecture build above remains the publish/release build.
+      - name: Build local image for runtime smoke tests
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --load \
+            --tag transcription:runtime-smoke \
+            .
+
+      - name: Smoke test CLI entrypoint
+        run: docker run --rm transcription:runtime-smoke --help
+
+      - name: Smoke test FFmpeg in container
+        run: docker run --rm --entrypoint ffmpeg transcription:runtime-smoke -version
+
+      - name: Smoke test faster-whisper and PyAV decoding in container
+        run: |
+          docker run --rm -i --entrypoint python transcription:runtime-smoke - <<'PY'
+          import tempfile
+          from pathlib import Path
+
+          import numpy as np
+          import soundfile as sf
+          from faster_whisper.audio import decode_audio
+
+          sample_rate = 16_000
+          time = np.arange(sample_rate, dtype=np.float32) / sample_rate
+          waveform = 0.25 * np.sin(2 * np.pi * 440 * time)
+
+          with tempfile.TemporaryDirectory() as directory:
+              audio_path = Path(directory) / "runtime-smoke.wav"
+              sf.write(audio_path, waveform, sample_rate, subtype="PCM_16")
+              decoded = decode_audio(str(audio_path), sampling_rate=sample_rate)
+
+          assert decoded.ndim == 1
+          assert decoded.shape[0] == sample_rate
+          assert np.isfinite(decoded).all()
+          assert np.max(np.abs(decoded)) > 0.1
+          print("faster-whisper/PyAV container decode: PASS")
+          PY
