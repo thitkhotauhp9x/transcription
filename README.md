@@ -48,7 +48,7 @@ docker version
 
 ### 2. Add this function to `~/.zshrc`
 
-Copy the complete function below into your `~/.zshrc`. It pulls the latest image before each run, mounts the current directory so the input and output files are accessible, and keeps downloaded model weights in a persistent host cache.
+Copy the complete function below into your `~/.zshrc`. It pulls the configured image before each run, mounts the current directory for output, mounts the input file's parent directory at `/input` (read-only), and keeps downloaded model weights in a persistent host cache. The input file may be specified by a relative or absolute path, including a path outside the current directory.
 
 ```zsh
 vta-docker() {
@@ -56,6 +56,7 @@ vta-docker() {
 
   local image="${VTA_DOCKER_IMAGE:-ghcr.io/thitkhotauhp9x/transcription:latest}"
   local input="${1:-}"
+  local input_abs input_dir input_name
   local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/vta-models"
 
   if ! command -v docker >/dev/null 2>&1; then
@@ -68,6 +69,11 @@ vta-docker() {
     return 2
   fi
 
+  # Resolve relative paths and paths containing spaces before mounting the file.
+  input_abs="${input:A}"
+  input_dir="${input_abs:h}"
+  input_name="${input_abs:t}"
+
   if ! docker info >/dev/null 2>&1; then
     print -u2 "Error: Docker daemon is not running."
     return 1
@@ -78,9 +84,13 @@ vta-docker() {
   print "Pulling image: $image"
   docker pull "$image" || return $?
 
+  # The first argument is the input file, not a vta option.
+  shift
+
   docker run --rm --init \
     --user "$(id -u):$(id -g)" \
     --volume "$PWD:/workspace" \
+    --volume "$input_dir:/input:ro" \
     --volume "$cache_dir:/models" \
     --workdir /workspace \
     --env HOME=/tmp \
@@ -88,7 +98,7 @@ vta-docker() {
     --env TORCH_HOME=/models/torch \
     --env XDG_CACHE_HOME=/models/cache \
     "$image" \
-    transcribe "$input" \
+    transcribe "/input/$input_name" \
     --output-dir /workspace/transcription-output \
     "$@"
 }
@@ -102,7 +112,7 @@ source ~/.zshrc
 
 ### 3. Transcribe a file
 
-From the directory containing your media file:
+Run from the directory where you want `transcription-output/` to be created. The input file can be elsewhere:
 
 ```zsh
 vta-docker lecture.mp4
@@ -115,7 +125,7 @@ vta-docker lecture.mp4 --model small --language vi --no-align
 vta-docker lecture.mp4 --model medium --device cpu --compute-type int8
 ```
 
-Results are written to `./transcription-output/`. The original media file is mounted read/write but the application reads it; it does not modify the source. Model downloads persist in `~/.cache/vta-models` and are reused by later runs. The first run may take longer because the model weights need to be downloaded.
+Results are written to `./transcription-output/` under your current directory. The input is also mounted at `/input` as read-only. The application reads the source media and does not modify it. Model downloads persist in `~/.cache/vta-models` and are reused by later runs. The first run may take longer because the model weights need to be downloaded.
 
 To use another image, set `VTA_DOCKER_IMAGE` before calling the function:
 
