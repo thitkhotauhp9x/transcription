@@ -1,8 +1,9 @@
+# syntax=docker/dockerfile:1.7
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HF_HOME=/models/huggingface \
     TORCH_HOME=/models/torch \
     XDG_CACHE_HOME=/models/cache
@@ -13,14 +14,17 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+# Keep dependency installation in a stable layer so source-only changes reuse it.
+COPY pyproject.toml README.md requirements.txt ./
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install --upgrade pip \
+    && python -m pip install -r requirements.txt
+
 COPY src ./src
 COPY scripts ./scripts
-COPY requirements.txt ./requirements.txt
 
-RUN python -m pip install --upgrade pip \
-    && python -m pip install -r requirements.txt \
-    && python -m pip install --no-deps .
+RUN python -m pip install --no-deps .
 
 # Fail the image build if the selected Silero backend cannot initialize or infer.
 RUN python scripts/smoke_vad.py
