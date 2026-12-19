@@ -70,7 +70,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-
       # Build a locally loadable image so the actual container can be exercised.
       # The multi-architecture build above remains the publish/release build.
       - name: Build local image for runtime smoke tests
@@ -89,7 +88,7 @@ jobs:
 
       - name: Smoke test faster-whisper and PyAV decoding in container
         run: |
-          docker run --rm --entrypoint python transcription:runtime-smoke - <<'PY'
+          docker run --rm -i --entrypoint python transcription:runtime-smoke - <<'PY'
           import tempfile
           from pathlib import Path
 
