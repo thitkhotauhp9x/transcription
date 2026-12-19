@@ -46,6 +46,7 @@ jobs:
           python -m pip install numpy soundfile pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install silero-vad onnxruntime
+          python -m pip install "faster-whisper>=1.2.1" "av>=11,<19"
           python -m pip install --no-deps -e .
 
       - name: Verify Python source compiles
