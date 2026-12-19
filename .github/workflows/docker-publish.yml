@@ -15,6 +15,7 @@ on:
       - "pyproject.toml"
       - "requirements.txt"
       - "src/**"
+      - "scripts/**"
       - ".github/workflows/docker-publish.yml"
   workflow_dispatch:
 
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   image:
-    name: Build and publish container
+    name: Build and validate container
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -59,34 +60,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build (and publish outside pull requests)
+      # PRs validate the target Apple Silicon architecture directly.
+      # Main/tag builds publish both supported architectures in one build.
+      - name: Build ARM64 image for pull request or multi-arch release image
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/arm64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ github.event_name == 'pull_request' && 'transcription:runtime-smoke' || steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Build a locally loadable image so the actual container can be exercised.
-      # The multi-architecture build above remains the publish/release build.
-      - name: Build local image for runtime smoke tests
-        run: |
-          docker buildx build \
-            --platform linux/amd64 \
-            --load \
-            --tag transcription:runtime-smoke \
-            .
-
       - name: Smoke test CLI entrypoint
+        if: github.event_name == 'pull_request'
         run: docker run --rm transcription:runtime-smoke --help
 
-      - name: Smoke test FFmpeg in container
+      - name: Smoke test FFmpeg in ARM64 container
+        if: github.event_name == 'pull_request'
         run: docker run --rm --entrypoint ffmpeg transcription:runtime-smoke -version
 
-      - name: Smoke test faster-whisper and PyAV decoding in container
+      - name: Smoke test faster-whisper and PyAV decoding in ARM64 container
+        if: github.event_name == 'pull_request'
         run: |
           docker run --rm -i --entrypoint python transcription:runtime-smoke - <<'PY'
           import tempfile
@@ -109,5 +106,5 @@ jobs:
           assert decoded.shape[0] == sample_rate
           assert np.isfinite(decoded).all()
           assert np.max(np.abs(decoded)) > 0.1
-          print("faster-whisper/PyAV container decode: PASS")
+          print("faster-whisper/PyAV ARM64 container decode: PASS")
           PY
