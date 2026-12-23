@@ -3,7 +3,7 @@
   "language": "zh",
   "duration_seconds": 20.0,
   "expected_valid": false,
-  "expected_issue_codes": ["INVALID_WORD_TIME"],
+  "expected_issue_codes": ["INVALID_WORD_TIME", "OVERLAPPING_WORDS"],
   "segments": [
     {
       "id": 6,
