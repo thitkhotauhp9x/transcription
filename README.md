@@ -162,6 +162,20 @@ Existing files are never overwritten.
 - M4 validates structure and timestamps, not linguistic correctness.
 - Speaker diarization and MDD tone classification are not included.
 
+## Safe test data and regression testing
+
+See [docs/test-data-and-regression.md](docs/test-data-and-regression.md) for the
+data boundary, multilingual fixtures, and synthetic media workflow.
+
+Generate non-sensitive FFmpeg smoke-test media locally:
+
+```bash
+python scripts/generate_synthetic_test_media.py
+```
+
+Generated media is ignored by Git. The generated tone/color-bars clip is for
+media plumbing only; it is not a speech-recognition accuracy test.
+
 ## Tests
 
 ```bash
