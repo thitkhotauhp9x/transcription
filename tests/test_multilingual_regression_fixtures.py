@@ -49,8 +49,12 @@ def test_chinese_invalid_word_times_are_reproduced() -> None:
     result = validate_segments(to_segments(fixture), fixture["duration_seconds"])
 
     assert result["valid"] is False
-    assert [issue["code"] for issue in result["issues"]] == fixture["expected_issue_codes"] * 2
-    assert [issue["word_index"] for issue in result["issues"]] == [1, 2]
+    assert [issue["code"] for issue in result["issues"]] == fixture["expected_issue_codes"]
+    assert [issue["word_index"] for issue in result["issues"]] == [1, 1]
+    invalid_time = result["issues"][0]
+    assert invalid_time["word_start"] == 9.2
+    assert invalid_time["segment_start"] == 10.0
+    assert invalid_time["allowed_start_min"] == 9.5
 
 
 def test_fixture_directory_contains_no_media_payloads() -> None:
