@@ -1,0 +1,20 @@
+{
+  "case_id": "zh-invalid-word-times-001",
+  "language": "zh",
+  "duration_seconds": 20.0,
+  "expected_valid": false,
+  "expected_issue_codes": ["INVALID_WORD_TIME", "OVERLAPPING_WORDS"],
+  "segments": [
+    {
+      "id": 6,
+      "start": 10.0,
+      "end": 12.5,
+      "text": "今天天气很好",
+      "words": [
+        {"text": "今天", "start": 10.05, "end": 10.45},
+        {"text": "天气", "start": 9.20, "end": 9.80},
+        {"text": "很好", "start": 12.20, "end": 12.90}
+      ]
+    }
+  ]
+}

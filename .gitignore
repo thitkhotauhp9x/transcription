@@ -13,3 +13,18 @@ dist/
 *.transcript.txt
 *.transcript.srt
 *.transcript.vtt
+
+# Private or generated media: never commit raw recordings by accident
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+private-media/
+private-test-data/
+test-data/generated/

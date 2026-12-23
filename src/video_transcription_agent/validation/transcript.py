@@ -29,8 +29,15 @@ def validate_segments(segments: list[TranscriptSegment], duration: float) -> dic
         for word_index, word in enumerate(segment.words):
             if word.end <= word.start or word.start < segment.start - 0.5 or word.end > segment.end + 0.5:
                 issues.append({
-                    "code": "INVALID_WORD_TIME", "segment_id": segment.id,
+                    "code": "INVALID_WORD_TIME",
+                    "segment_id": segment.id,
                     "word_index": word_index,
+                    "word_start": word.start,
+                    "word_end": word.end,
+                    "segment_start": segment.start,
+                    "segment_end": segment.end,
+                    "allowed_start_min": segment.start - 0.5,
+                    "allowed_end_max": segment.end + 0.5,
                 })
             if word.start < previous_word_end - 0.1:
                 issues.append({
